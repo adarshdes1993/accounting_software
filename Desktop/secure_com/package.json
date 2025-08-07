@@ -1,0 +1,19 @@
+{
+  "name": "secure_com-backend-test",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "jest"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^11.1.5",
+    "@nestjs/testing": "^11.1.5",
+    "@types/jest": "^30.0.0",
+    "@types/web3": "^1.0.20",
+    "jest": "^30.0.5",
+    "ts-jest": "^29.4.1",
+    "typescript": "^5.9.2",
+    "web3": "^4.16.0"
+  }
+}

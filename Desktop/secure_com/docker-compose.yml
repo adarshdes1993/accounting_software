@@ -1,0 +1,87 @@
+version: '3.8'
+services:
+  bootnode:
+    image: ethereum/client-go:stable
+    platform: linux/amd64,linux/arm64
+    command: >
+      sh -c "bootnode -genkey /data/boot.key -writeaddress > /data/boot.addr && tail -f /dev/null"
+    volumes:
+      - ./blockchain/bootnode:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "bootnode", "-writeaddress", "-nodekey", "/data/boot.key"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  miner1:
+    image: ethereum/client-go:stable
+    platform: linux/amd64,linux/arm64
+    depends_on: [bootnode]
+    command: >
+      sh -c "geth --datadir /data --networkid 1234 --nodiscover --mine --miner.threads=1 --unlock 0 --password /data/password.txt --bootnodes 'enode://$(cat /data/boot.addr)' --syncmode 'full' --http --http.addr 0.0.0.0 --http.api personal,eth,net,web3,miner,admin"
+    volumes:
+      - ./blockchain/miner1:/data
+      - ./blockchain/genesis.json:/genesis.json
+      - miner1_backup:/data/geth
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "geth", "attach", "--exec", "eth.blockNumber"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  miner2:
+    image: ethereum/client-go:stable
+    platform: linux/amd64,linux/arm64
+    depends_on: [bootnode]
+    command: >
+      sh -c "geth --datadir /data --networkid 1234 --nodiscover --mine --miner.threads=1 --unlock 0 --password /data/password.txt --bootnodes 'enode://$(cat /data/boot.addr)' --syncmode 'full' --http --http.addr 0.0.0.0 --http.api personal,eth,net,web3,miner,admin"
+    volumes:
+      - ./blockchain/miner2:/data
+      - ./blockchain/genesis.json:/genesis.json
+      - miner2_backup:/data/geth
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "geth", "attach", "--exec", "eth.blockNumber"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  explorer:
+    image: alethio/ethereum-lite-explorer
+    platform: linux/amd64,linux/arm64
+    ports:
+      - "8080:80"
+    environment:
+      - APP_NODE_URL=http://miner1:8545
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  miner1_backup:
+  miner2_backup:
+
+networks:
+  default:
+    driver: bridge
